@@ -21,7 +21,7 @@ IKON = {
 }
 
 # ================= KONFIGURASI HALAMAN =================
-st.set_page_config(page_title='HotelRate Analytics', layout='wide')
+st.set_page_config(page_title='Hotel Room Price Prediction', layout='wide')
 
 UNGU = '#696CFF'
 UNGU_MUDA = '#E7E7FF'
@@ -93,20 +93,23 @@ div[class*="st-key-card"] {{
 .stat .nilai {{ color: {JUDUL}; font-size: 24px; font-weight: 600; margin: 2px 0 0 0; }}
 .stat .ket {{ font-size: 13px; margin: 4px 0 0 0; }}
 
-/* ---------- banner sambutan ---------- */
-.banner {{
-    background: #FFFFFF; border-radius: 10px;
-    box-shadow: 0 2px 6px rgba(67, 89, 113, 0.12);
-    padding: 26px 30px 0 30px;
-    display: flex; justify-content: space-between; align-items: flex-end; gap: 20px;
+/* ---------- banner dan tombol navigasi ---------- */
+.judul-banner {{ color: {UNGU} !important; margin: 4px 0 2px 0 !important; font-size: 22px !important; }}
+.sub-banner {{ color: #A1ACB8; font-size: 14px; margin: 0 0 6px 0; }}
+div[class*="st-key-nav_"] button {{
+    background-color: #F5F5F9; border: 1px solid transparent; border-radius: 10px;
+    min-height: 72px; padding: 12px 16px; justify-content: flex-start;
+    transition: all 0.2s ease;
 }}
-.banner .isi {{ padding-bottom: 26px; }}
-.banner h3 {{ color: {UNGU} !important; margin: 0 0 10px 0; font-size: 22px; }}
-.banner p {{ margin: 0; max-width: 620px; line-height: 1.65; }}
-.lencana {{
-    display: inline-block; background: {UNGU_MUDA}; color: {UNGU};
-    font-size: 12px; font-weight: 600; padding: 4px 10px; border-radius: 4px; margin-top: 16px; margin-right: 6px;
+div[class*="st-key-nav_"] button p {{ color: {JUDUL}; font-size: 15px; font-weight: 600; margin: 0; }}
+div[class*="st-key-nav_"] button span[data-testid="stIconMaterial"] {{
+    color: {UNGU}; background: #FFFFFF; border-radius: 8px; padding: 8px; font-size: 22px; margin-right: 8px;
 }}
+div[class*="st-key-nav_"] button:hover {{
+    background-color: {UNGU}; border-color: {UNGU}; box-shadow: 0 4px 12px rgba(105, 108, 255, 0.35);
+    transform: translateY(-2px);
+}}
+div[class*="st-key-nav_"] button:hover p {{ color: #FFFFFF; }}
 
 /* ---------- input bergaya sneat ---------- */
 div[data-baseweb="select"] > div, div[data-testid="stNumberInputContainer"], div[data-baseweb="input"] {{
@@ -214,7 +217,7 @@ def angka(x, desimal=3):
     return f'{x:.{desimal}f}'
 
 def kepala(jejak, judul, deskripsi):
-    st.markdown(f'<div class="kepala"><p class="jejak">HotelRate Analytics / {jejak}</p>'
+    st.markdown(f'<div class="kepala"><p class="jejak">Hotel Room Price Prediction / {jejak}</p>'
                 f'<h2>{judul}</h2><p>{deskripsi}</p></div>', unsafe_allow_html=True)
 
 def kartu_stat(nama_ikon, warna, label, nilai, ket='', warna_ket=TEKS):
@@ -271,22 +274,30 @@ ILUSTRASI_HOTEL = f"""
 
 
 # ================= SIDEBAR =================
+MENU = ['Overview', 'Price Analysis', 'Model Performance', 'Rate Estimator']
+
+def pilih_menu(nomor):
+    st.session_state['pindah'] = nomor
+
 with st.sidebar:
     st.markdown(f"""
     <div style="display:flex; align-items:center; gap:10px; padding:6px 4px 20px 4px;">
-        <div style="background:{UNGU}; width:38px; height:38px; border-radius:8px;
+        <div style="background:{UNGU}; min-width:38px; height:38px; border-radius:8px;
                     display:flex; align-items:center; justify-content:center;">{ikon('building', '#FFFFFF', 20)}</div>
         <div>
-            <p style="font-size:18px; font-weight:700; color:{JUDUL}; margin:0; line-height:1.1;">HotelRate</p>
+            <p style="font-size:16px; font-weight:700; color:{JUDUL}; margin:0; line-height:1.25;">Hotel Room Price Prediction</p>
             <p style="font-size:12px; color:#A1ACB8; margin:0;">Analytics Dashboard</p>
         </div>
     </div>
     <p style="font-size:11px; color:#A1ACB8; letter-spacing:1px; margin:0 0 6px 8px;">MENU</p>
     """, unsafe_allow_html=True)
 
+    pindah = st.session_state.pop('pindah', None)
     menu = option_menu(
         menu_title=None,
-        options=['Overview', 'Price Analysis', 'Model Performance', 'Rate Estimator'],
+        options=MENU,
+        manual_select=pindah,
+        key='menu_utama',
         icons=['grid-1x2', 'bar-chart-line', 'cpu', 'calculator'],
         default_index=0,
         styles={
@@ -297,26 +308,31 @@ with st.sidebar:
             'nav-link-selected': {'background-color': UNGU_MUDA, 'color': UNGU, 'font-weight': '600'},
         }
     )
+    if pindah is not None:
+        menu = MENU[pindah]
 
 
 # ================= HALAMAN OVERVIEW =================
 if menu == 'Overview':
     terbaik = hasil_eval.loc[hasil_eval['R2 Test'].idxmax()]
     jumlah = f"{len(data):,}"
-    st.markdown(f"""
-    <div class="banner">
-        <div class="isi">
-            <h3>Hotel Room Price Pattern Analysis</h3>
-            <p>This dashboard summarizes room price patterns based on reservation characteristics,
-            compares the performance of <b>Decision Tree</b> and <b>Random Forest Regression</b> models,
-            and provides a nightly room rate estimator.</p>
-            <span class="lencana">{jumlah} reservations</span>
-            <span class="lencana">10 predictor variables</span>
-            <span class="lencana">Best model: {terbaik['Model']}</span>
-        </div>
-        <div>{ILUSTRASI_HOTEL}</div>
-    </div>
-    """, unsafe_allow_html=True)
+    with st.container(border=True, key='card_banner'):
+        kiri, kanan = st.columns([5, 2], vertical_alignment='bottom')
+        with kiri:
+            st.markdown('<h3 class="judul-banner">Hotel Room Price Pattern Analysis</h3>'
+                        '<p class="sub-banner">Choose a menu to start exploring</p>', unsafe_allow_html=True)
+            n1, n2, n3 = st.columns(3)
+            with n1:
+                st.button('Price Analysis', key='nav_1', icon=':material/bar_chart:',
+                          on_click=pilih_menu, args=(1,), width='stretch')
+            with n2:
+                st.button('Model Performance', key='nav_2', icon=':material/memory:',
+                          on_click=pilih_menu, args=(2,), width='stretch')
+            with n3:
+                st.button('Rate Estimator', key='nav_3', icon=':material/calculate:',
+                          on_click=pilih_menu, args=(3,), width='stretch')
+        with kanan:
+            st.markdown(f'<div style="text-align:right;">{ILUSTRASI_HOTEL}</div>', unsafe_allow_html=True)
     st.write('')
 
     c1, c2, c3, c4 = st.columns(4)
@@ -573,13 +589,8 @@ elif menu == 'Rate Estimator':
                 weekday = st.number_input('Weekday Nights', min_value=0, max_value=17, value=2)
 
         with st.container(border=True, key='card_langkah3'):
-            langkah(3, 'Arrival Schedule', 'Month, year, and booking lead time')
-            c1, c2 = st.columns([3, 1])
-            with c1:
-                nama_bulan = st.select_slider('Arrival Month', options=NAMA_BULAN, value='August')
-            with c2:
-                tahun = st.pills('Year', ['2017', '2018'], default='2018', key='tahun')
-                tahun = tahun or '2018'
+            langkah(3, 'Arrival Schedule', 'Arrival month and booking lead time')
+            nama_bulan = st.select_slider('Arrival Month', options=NAMA_BULAN, value='August')
             lead_time = st.slider('Lead Time (days before arrival)', min_value=0, max_value=450, value=30)
 
     # ---------- hitung estimasi ----------
@@ -588,6 +599,7 @@ elif menu == 'Rate Estimator':
     kode_segmen = [k for k, v in NAMA_SEGMEN.items() if v == segmen][0]
     bulan = NAMA_BULAN.index(nama_bulan) + 1
     total_malam = weekend + weekday
+    tahun = 2018  # tahun dibuat tetap (data terbaru)
 
     with kanan:
         if total_malam == 0:
@@ -603,7 +615,7 @@ elif menu == 'Rate Estimator':
                 'no_of_week_nights': [weekday],
                 'lead_time': [lead_time],
                 'arrival_month': [bulan],
-                'arrival_year': [int(tahun)]
+                'arrival_year': [tahun]
             })
             input_data = pd.get_dummies(input_data,
                                         columns=['room_type_reserved', 'type_of_meal_plan', 'market_segment_type'],
@@ -637,12 +649,8 @@ elif menu == 'Rate Estimator':
                 <div class="item"><div class="kotak" style="background:{HIJAU}22;">{ikon('malam', HIJAU, 16)}</div>
                     <div><p class="t1">Stay</p><p class="t2">{weekend} weekend, {weekday} weekday night(s)</p></div></div>
                 <div class="item"><div class="kotak" style="background:{KUNING}22;">{ikon('kalender', KUNING, 16)}</div>
-                    <div><p class="t1">Arrival</p><p class="t2">{nama_bulan} {tahun} · booked {lead_time} days ahead</p></div></div>
+                    <div><p class="t1">Arrival</p><p class="t2">{nama_bulan} · booked {lead_time} days ahead</p></div></div>
                 <div class="item"><div class="kotak" style="background:{ABU}22;">{ikon('tag', ABU, 16)}</div>
                     <div><p class="t1">Market Segment</p><p class="t2">{segmen}</p></div></div>
             </div>
             """, unsafe_allow_html=True)
-
-            st.markdown('<div class="catatan">Estimates are generated by the Random Forest model trained on '
-                        '2017–2018 reservation data, so they only reflect the price patterns in that data.</div>',
-                        unsafe_allow_html=True)
